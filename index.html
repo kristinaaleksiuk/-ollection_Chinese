@@ -58,6 +58,7 @@ canvas{width:100%;max-width:640px;height:auto;margin-top:12px}
 .mc button{font:600 1.05rem Onest,sans-serif;padding:12px 10px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 .mc button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.mc button.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
 .tiles.six{grid-template-columns:repeat(7,1fr)}@media(max-width:620px){.tiles.six{grid-template-columns:repeat(4,1fr)}}
+.bgh{margin:20px 0 6px;font-size:1.05rem}
 [hidden]{display:none!important}
 </style></head><body><main>
 <button class="back" id="back" hidden>← Темы</button>
@@ -69,7 +70,8 @@ canvas{width:100%;max-width:640px;height:auto;margin-top:12px}
 <button role="tab" aria-selected="true" data-m="learn">Учить</button>
 <button role="tab" aria-selected="false" data-m="speak">Говорить</button>
 <button role="tab" aria-selected="false" data-m="listen">Слушать</button>
-<button role="tab" aria-selected="false" data-m="compose">Собирать</button></div>
+<button role="tab" aria-selected="false" data-m="compose">Собирать</button>
+<button role="tab" aria-selected="false" data-m="big">100–9999</button></div>
 
 <section id="learn"><div class="grid" id="grid"></div>
 <div class="legend"><span><b class="t1">●</b> 1-й тон</span><span><b class="t2">●</b> 2-й тон</span><span><b class="t3">●</b> 3-й тон</span><span><b class="t4">●</b> 4-й тон</span></div>
@@ -102,6 +104,14 @@ canvas{width:100%;max-width:640px;height:auto;margin-top:12px}
 <div class="tiles" id="tiles"></div>
 <div class="row"><button class="btn" id="cBack">⌫ Стереть</button><button class="btn pri" id="cCheck">Проверить</button><button class="btn" id="cNext">Дальше →</button></div>
 <div class="fb" id="cFb" aria-live="polite"></div></div></section>
+<section id="big" hidden>
+<div class="chips" id="bgMode"><button data-b="th" aria-pressed="true">Теория</button><button data-b="rd" aria-pressed="false">Читать</button><button data-b="bd" aria-pressed="false">Собирать</button><button data-b="sp" aria-pressed="false">Говорить</button><button data-b="ex" aria-pressed="false">Из конспекта</button></div>
+<div class="chips" id="bgLvl" hidden><button data-l="a" aria-pressed="false">11–99</button><button data-l="b" aria-pressed="true">100–999</button><button data-l="c" aria-pressed="false">1000–9999</button><button data-l="z" aria-pressed="false">С нулём 零</button><button data-l="w" aria-pressed="false">10 000+</button></div>
+<div id="bgTh"></div>
+<div id="bgRd" hidden><div class="panel"><div class="score" id="bgSc1"></div><div class="dq" id="bgQ"></div><div class="row"><button class="btn" id="bgQPlay">▶ Послушать</button></div><div class="mc" id="bgMc"></div><div class="fb" id="bgFb1" aria-live="polite"></div><div class="row"><button class="btn" id="bgN1">Дальше →</button></div></div></div>
+<div id="bgBd" hidden><div class="panel"><div class="score" id="bgSc2"></div><div class="dq" id="bgPr"></div><div class="slots" id="bgSlots"></div><div class="tiles six" id="bgTiles"></div><div class="row"><button class="btn" id="bgBack">⌫ Стереть</button><button class="btn pri" id="bgCheck">Проверить</button><button class="btn" id="bgN2">Дальше →</button></div><div class="fb" id="bgFb2" aria-live="polite"></div></div></div>
+<div id="bgSp" hidden><div class="panel"><div class="score" id="bgSc3"></div><div class="dq" id="bgS"></div><div class="ru" id="bgSh"></div><div class="row"><button class="btn" id="bgSPlay">▶ Образец</button><button class="btn pri" id="bgSRec">🎤 Сказать по-китайски</button><button class="btn" id="bgN3">Дальше →</button></div><div class="fb" id="bgFb3" aria-live="polite"></div><p class="note">Проверяется число целиком. Озвучка образца: голос браузера, у диктора нет записей для 百, 千 и 两.</p></div></div>
+</section>
 <p class="note" id="srNote" hidden>Распознавание слов недоступно в этом браузере (нужен Chrome или Safari). Тон всё равно проверяется по вашему голосу.</p>
 </div>
 <div id="dates" hidden>
@@ -158,8 +168,8 @@ $("#grid").onclick=e=>{const c=e.target.closest(".card");if(!c)return;document.q
 // Вкладки
 document.querySelectorAll("#topic .tabs button").forEach(b=>b.onclick=()=>{
 document.querySelectorAll("#topic .tabs button").forEach(k=>k.setAttribute("aria-selected",k===b));
-["learn","speak","listen","compose"].forEach(id=>$("#"+id).hidden=id!==b.dataset.m);
-if(b.dataset.m==="speak"&&!sSeq)nextS();if(b.dataset.m==="listen"&&!lCur)nextL();if(b.dataset.m==="compose"&&!cv)nextC();});
+["learn","speak","listen","compose","big"].forEach(id=>$("#"+id).hidden=id!==b.dataset.m);
+if(b.dataset.m==="speak"&&!sSeq)nextS();if(b.dataset.m==="listen"&&!lCur)nextL();if(b.dataset.m==="compose"&&!cv)nextC();if(b.dataset.m==="big")bigShow();});
 
 // ---- Анализ высоты тона ----
 let AC=null;const actx=()=>AC||(AC=new(window.AudioContext||window.webkitAudioContext)());
@@ -577,4 +587,81 @@ const L2S=[["你很忙。","Nǐ hěn máng.","Ты очень занят.","你|
 ["你爸爸妈妈都好吗？","Nǐ bàba māma dōu hǎo ma?","У твоих папы и мамы всё хорошо?","你|nǐ 爸爸|bàba 妈妈|māma 都|dōu 好|hǎo 吗|ma"],["都很好，感谢！","Dōu hěn hǎo, gǎnxiè!","Всё хорошо, благодарю!","都|dōu 很|hěn 好|hǎo 感谢|gǎnxiè"],["最近怎么样？","Zuìjìn zěnmeyàng?","Как дела в последнее время?","最近|zuìjìn 怎么样|zěnmeyàng"],["明天见！","Míngtiān jiàn!","До завтра!","明天|míngtiān 见|jiàn"]
 ].map(x=>({h:x[0],p:x[1],ru:x[2],tk:x[3].split(" ").map(t=>t.split("|"))}));
 makeTopic({box:"t_l12",groups:L2G,items:L2I,S:L2S,extra:[["哥哥","gēge"],["姐姐","jiějie"],["累","lèi"],["谢谢","xièxie"],["对不起","duìbuqǐ"],["再见","zàijiàn"]],speakNote:"Проверяются слова. Тоны тренируются в теме «Числа»."});
+
+// ---- Числа 100–9999 ----
+const D0=["零","一","二","三","四","五","六","七","八","九"];
+const PYC={"零":"líng","一":"yī","二":"èr","两":"liǎng","三":"sān","四":"sì","五":"wǔ","六":"liù","七":"qī","八":"bā","九":"jiǔ","十":"shí","百":"bǎi","千":"qiān","万":"wàn","年":"nián"};
+const TN={"零":2,"一":1,"二":4,"两":3,"三":1,"四":4,"五":3,"六":4,"七":1,"八":1,"九":3,"十":2,"百":3,"千":1,"万":4};
+function toHan4(n){if(n===0)return"零";const d=[Math.floor(n/1000),Math.floor(n/100)%10,Math.floor(n/10)%10,n%10],U=["千","百","十",""];let s="",z=false,st=false;
+ d.forEach((x,i)=>{if(x===0){if(st)z=true;return}if(z){s+="零";z=false}st=true;let c=D0[x];if(x===2&&i<2)c="两";if(x===1&&i===2&&s==="")c="";s+=c+U[i]});return s}
+function toHan(n){if(n<10000)return toHan4(n);const w=Math.floor(n/10000),r=n%10000;let s=(w===2?"两":D0[w])+"万";if(r===0)return s;if(r<1000)return s+"零"+(r>=10&&r<20?"一":"")+toHan4(r);return s+toHan4(r)}
+const pyH=s=>[...s].map(c=>PYC[c]||c).join(" "),colH=s=>[...s].map(c=>`<span class="t${TN[c]||0}">${c}</span>`).join("");
+const bk=n=>[...String(n).padStart(5,"0")].map((c,i)=>+c*10**(4-i)).filter(Boolean).join(" + ");
+const nz=s=>s.replace(/[\s,，。.！!？?、]/g,"").replace(/两/g,"二").replace(/[〇○]/g,"零").replace(/一十/g,"十");
+const LV={a:[11,99],b:[100,999],c:[1000,9999]};
+let bgM="th",bgL="b",bgInit=false,bgLast=0;
+function genN(){let n;do{if(bgL==="w"){const r=Math.random();n=r<.45?(1+Math.floor(Math.random()*9))*10000:10000+Math.floor(Math.random()*90000)}else if(bgL==="z"){do{n=101+Math.floor(Math.random()*9899)}while(!toHan(n).includes("零"))}else{const[a,b]=LV[bgL];n=a+Math.floor(Math.random()*(b-a+1))}}while(n===bgLast);return bgLast=n}
+function near(n){const M=bgL==="w"?100000:10000,s=String(n),o=new Set(),add=v=>{if(v>0&&v<M&&v!==n)o.add(v)};
+ for(let i=0;i<s.length-1;i++){const a=[...s];[a[i],a[i+1]]=[a[i+1],a[i]];add(+a.join(""))}
+ add(+(s[0]+"0"+s.slice(1)));if(s.includes("0"))add(+s.replace("0",""));add(n+10);add(n>100?n-100:n+100);add(n+1);add(n*10<M?n*10:Math.floor(n/10));
+ let k=2;while(o.size<3&&k<400){add(n+k*7);add(n-k*7);k++}return shuf([...o]).slice(0,3)}
+// теория
+const rw=(h,ru)=>`<button class="it${ru.length>24?" long":""}" data-h="${h}"><span class="hz">${colH(h)}</span><span class="py">${pyH(h)}</span><span class="ru">${ru}</span></button>`;
+const sec=(t,rule,rows)=>`<h3 class="bgh">${t}</h3>${rule?`<div class="rule">${rule}</div>`:""}${rows.map(x=>rw(x[0],x[1])).join("")}`;
+function renderTh(){$("#bgTh").innerHTML=
+ sec("Разряды","Число строится по разрядам: тысячи → сотни → десятки → единицы.",[["二十","10 — десяток: 20"],["三百","100 — сотня: 300"],["两千","1000 — тысяча: 2000"],["一万","10 000 — 万"]])+
+ sec("Десятки","11–19: 十 + единица. Остальные десятки: число + 十, единицы добавляются в конце.",[11,12,20,25,48,99].map(n=>[toHan(n),String(n)]))+
+ sec("Сотни","Схема: число + 百 + десятки + единицы.",[100,200,300,125,348,670,999].map(n=>[toHan(n),String(n)]))+
+ sec("Тысячи","Схема: число + 千 + сотни + десятки + единицы.",[1000,2000,2345,3508,6789,9999].map(n=>[toHan(n),String(n)]))+
+ sec("Десятки тысяч (万)","Схема: число + 万 + остаток. 10 000 = 一万. Если остаток меньше 1000, между ними ставится 零.",[10000,20000,35000,10005,10500,12345].map(n=>[toHan(n),String(n)]))+
+ sec("Когда нужен 零 (líng)","零 ставится, когда внутри числа пропущен один или несколько разрядов. Обычно одного 零 достаточно.",[[105,"1 сотня, нет десятков, 5 единиц"],[208,"2 сотни, нет десятков, 8 единиц"],[1005,"1 тысяча, пропущены сотни и десятки, 5 единиц"],[3050,"3 тысячи, нет сотен, 5 десятков"],[4007,"4 тысячи, пропущены сотни и десятки, 7 единиц"],[6025,"6 тысяч, нет сотен, 25"]].map(x=>[toHan(x[0]),x[0]+": "+x[1]]))+
+ sec("二 (èr) и 两 (liǎng)","二 — в составных числах: 二十 (20), 二十二 (22). 两 — перед 百, 千 и счётными словами: 两百 (200), 两千 (2000), 两个人 (два человека). В годах цифры называют по одной.",[["二十二","22: 二 в десятках и единицах"],["两百","200: 两 перед 百"],["两千两百二十二","2222: 两 перед 千 и 百"],["二零二六年","2026 год: цифры по одной + 年"]])+
+ sec("Большое число","5826 = 5 тысяч + 8 сотен + 2 десятка + 6 единиц.",[["五千","5000"],["八百","800"],["二十","20"],["六","6"],["五千八百二十六","5826 целиком"]])+
+ sec("Полезные слова","",[["数字","shùzì — цифра, число"],["数","shù — число; считать"],["万","wàn — десять тысяч"],["多少","duōshao — сколько"],["几","jǐ — сколько (небольшое количество)"]]).replace(/<span class="py">[^<]*<\/span>(<span class="ru">[a-zA-Zǎ-ǚāéíóúüǒǐǔ ]+ — )/g,'<span class="py">$1').replace(/(<span class="py">)<span class="ru">/g,'$1')+
+ `<h3 class="bgh">Шпаргалка</h3>`+[["三十","Десятки: число + 十 — 30"],["五百","Сотни: число + 百 — 500"],["两千","Тысячи: число + 千 — 2000"],["三千零五","Пропуск разряда: добавить 零 — 3005"],["二零二六年","Год: цифры по одной + 年 — 2026"]].map(x=>rw(...x)).join("")+
+ `<div class="rule">Главное правило: читай число слева направо по разрядам: тысячи → сотни → десятки → единицы. Если внутри числа пропущен разряд, используй 零.</div>`}
+$("#bgTh").onclick=e=>{const b=e.target.closest(".it");if(b)say(b.dataset.h)};
+// режимы
+function bigShow(){if(!bgInit){bgInit=true;renderTh()}}
+function bgRefresh(){const m=bgM;$("#bgTh").hidden=m!=="th";$("#bgRd").hidden=m!=="rd";$("#bgBd").hidden=!(m==="bd"||m==="ex");$("#bgSp").hidden=m!=="sp";$("#bgLvl").hidden=!(m==="rd"||m==="bd"||m==="sp");
+ if(m==="rd")nextR();if(m==="bd"||m==="ex")nextBd();if(m==="sp")nextBs()}
+$("#bgMode").onclick=e=>{const b=e.target.closest("button");if(!b)return;bgM=b.dataset.b;document.querySelectorAll("#bgMode button").forEach(k=>k.setAttribute("aria-pressed",k===b));bgRefresh()};
+$("#bgLvl").onclick=e=>{const b=e.target.closest("button");if(!b)return;bgL=b.dataset.l;document.querySelectorAll("#bgLvl button").forEach(k=>k.setAttribute("aria-pressed",k===b));bgRefresh()};
+// читать
+let rQ=null,rOk=0,rTot=0,rDone=false;
+function nextR(){const n=genN(),kind=pick(["h2n","n2h","a2n"]),ds=near(n),all=shuf([n,...ds]);rQ={n,kind,all};rDone=false;$("#bgFb1").innerHTML="";
+ $("#bgQ").innerHTML=kind==="h2n"?`<span class="hz" style="font-size:2.6rem">${colH(toHan(n))}</span>`:kind==="n2h"?`<span style="font-size:3rem">${n}</span>`:"🔊 Какое число вы услышали?";
+ $("#bgQPlay").hidden=kind==="n2h";$("#bgMc").innerHTML=all.map((v,i)=>`<button data-i="${i}">${kind==="n2h"?`<span class="hz" style="font-size:1.3rem">${toHan(v)}</span>`:v}</button>`).join("");
+ $("#bgSc1").textContent=`Верно: ${rOk} из ${rTot}`;if(kind==="a2n")say(toHan(n))}
+$("#bgQPlay").onclick=()=>say(toHan(rQ.n));$("#bgN1").onclick=nextR;
+$("#bgMc").onclick=e=>{const b=e.target.closest("button");if(!b||rDone)return;rDone=true;rTot++;const ok=rQ.all[+b.dataset.i]===rQ.n;if(ok)rOk++;b.className=ok?"ok":"bad";
+ if(!ok)document.querySelectorAll("#bgMc button")[rQ.all.indexOf(rQ.n)].className="ok";const h=toHan(rQ.n);
+ $("#bgFb1").innerHTML=`<span class="${ok?"ok":"bad"}">${ok?"✓ Верно!":"✗ Не совсем."}</span><small>${rQ.n} = <span class="hz" style="font-size:1.5rem">${colH(h)}</span> · ${pyH(h)}<br>${bk(rQ.n)}</small>`;$("#bgSc1").textContent=`Верно: ${rOk} из ${rTot}`;say(h)};
+// собирать
+const BT=["零","一","二","两","三","四","五","六","七","八","九","十","百","千","万"];
+$("#bgTiles").innerHTML=BT.map(k=>`<button class="tile t${TN[k]}" data-k="${k}"><span class="hz">${k}</span><span class="py">${PYC[k]}</span></button>`).join("");
+const EXQ=[120,305,480,999,1000,2025,3508,6025,10000].map(n=>({pr:`Запишите иероглифами: ${n}`+(n===2025?" (как число, не как год)":""),ans:toHan(n),n})).concat([[2435,"2 тысячи + 4 сотни + 3 десятка + 5 единиц"],[5026,"5 тысяч + 0 сотен + 2 десятка + 6 единиц"],[7804,"7 тысяч + 8 сотен + 0 десятков + 4 единицы"]].map(x=>({pr:x[1],ans:toHan(x[0]),n:x[0]})));
+let bgT=null,bgIn=[],bgDone=false,bgOk=0,bgTot=0,exI=-1;
+const renderBd=()=>{$("#bgSlots").innerHTML=bgIn.length?`<span class="hz">${colH(bgIn.join(""))}</span>`:`<span class="ru">Нажимайте на знаки</span>`;$("#bgPr").innerHTML=bgM==="ex"?`<span style="font-size:1.3rem">${bgT.pr}</span>`:`<span style="font-size:3.2rem">${bgT.n}</span>`;$("#bgSc2").textContent=`Верно: ${bgOk} из ${bgTot}`};
+function nextBd(){if(bgM==="ex"){exI=(exI+1)%EXQ.length;bgT=EXQ[exI]}else{const n=genN();bgT={n,ans:toHan(n)}}bgIn=[];bgDone=false;$("#bgFb2").innerHTML="";renderBd()}
+$("#bgTiles").onclick=e=>{const b=e.target.closest(".tile");if(!b||bgDone||bgIn.length>=10)return;bgIn.push(b.dataset.k);renderBd()};
+$("#bgBack").onclick=()=>{if(!bgDone){bgIn.pop();renderBd()}};$("#bgN2").onclick=nextBd;
+$("#bgCheck").onclick=()=>{if(bgDone||!bgIn.length)return;bgDone=true;bgTot++;const ok=nz(bgIn.join(""))===nz(bgT.ans);if(ok)bgOk++;
+ $("#bgFb2").innerHTML=`<span class="${ok?"ok":"bad"}">${ok?"✓ Верно!":"✗ Не совсем. Правильно:"}</span><small><span class="hz" style="font-size:1.6rem">${colH(bgT.ans)}</span><br>${pyH(bgT.ans)}<br>${bk(bgT.n)}</small>`;renderBd();say(bgT.ans)};
+// говорить
+let bsN=0,bsOk=0,bsTot=0,bsBusy=false;
+const okSp=(a,n)=>{const x=a.replace(/[\s,，.]/g,"").replace(/(\d+)万(\d*)/,(m,u,v)=>String(+u*10000+(v?+v:0)));return x===String(n)||nz(x)===nz(toHan(n))};
+function nextBs(){bsN=genN();$("#bgS").innerHTML=`<span style="font-size:3.2rem">${bsN}</span>`;$("#bgSh").textContent="Назовите число по-китайски";$("#bgFb3").innerHTML="";$("#bgSc3").textContent=`Верно: ${bsOk} из ${bsTot}`}
+$("#bgSPlay").onclick=()=>say(toHan(bsN));$("#bgN3").onclick=()=>{if(!bsBusy)nextBs()};
+$("#bgSRec").onclick=()=>{const btn=$("#bgSRec");
+ if(!SR){$("#bgFb3").innerHTML=`<span class="bad">Распознавание речи недоступно в этом браузере. Откройте страницу в Chrome или Safari.</span>`;return}
+ if(bsBusy)return;const rec=new SR();rec.lang="zh-CN";rec.maxAlternatives=6;rec.interimResults=false;let alts=null,err=null;
+ rec.onstart=()=>{bsBusy=true;btn.classList.add("rec");btn.textContent="● Слушаю…";$("#bgFb3").textContent=""};
+ rec.onresult=e=>{alts=[...e.results[0]].map(a=>a.transcript)};rec.onerror=e=>{err=e.error};
+ rec.onend=()=>{bsBusy=false;btn.classList.remove("rec");btn.textContent="🎤 Сказать по-китайски";
+  if(!alts){$("#bgFb3").innerHTML=`<span class="bad">${err==="not-allowed"||err==="service-not-allowed"?"Нет доступа к микрофону. Разрешите его в настройках браузера.":"Ничего не слышно. Попробуйте ещё раз."}</span>`;return}
+  const ok=alts.some(a=>okSp(a,bsN)),h=toHan(bsN);bsTot++;if(ok)bsOk++;$("#bgSc3").textContent=`Верно: ${bsOk} из ${bsTot}`;
+  $("#bgS").innerHTML=`<span class="hz" style="font-size:2.6rem">${colH(h)}</span>`;$("#bgSh").textContent=`${bsN} · ${pyH(h)}`;
+  $("#bgFb3").innerHTML=ok?`<span class="ok">✓ Отлично! Вас поняли.</span>`:`<span class="bad">✗ Услышано: «${alts[0]}». Послушайте образец и попробуйте снова.</span>`;if(!ok)say(h)};
+ try{rec.start()}catch(e){}};
 </script></body></html>

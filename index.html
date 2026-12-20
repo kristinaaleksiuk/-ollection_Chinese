@@ -59,11 +59,13 @@ canvas{width:100%;max-width:640px;height:auto;margin-top:12px}
 .mc button.ok{background:var(--ok);color:#fff;border-color:var(--ok)}.mc button.bad{background:var(--bad);color:#fff;border-color:var(--bad)}
 .tiles.six{grid-template-columns:repeat(7,1fr)}@media(max-width:620px){.tiles.six{grid-template-columns:repeat(4,1fr)}}
 .bgh{margin:20px 0 6px;font-size:1.05rem}
+.tts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-6px 0 16px;font-size:.88rem;color:var(--mute)}.tts select{margin-left:6px;max-width:220px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}.tts .btn{padding:6px 12px;font-size:.88rem}
 [hidden]{display:none!important}
 </style></head><body><main>
 <button class="back" id="back" hidden>← Темы</button>
 <h1 id="ttl">Китайский по темам</h1>
 <p class="sub" id="sub">Выберите тему для занятия.</p>
+<div class="tts"><label>🔊 Голос <select id="ttsVoice"></select></label><label>Скорость <select id="ttsRate"><option value="0.5">очень медленно</option><option value="0.65" selected>медленно</option><option value="0.8">нормально</option><option value="1">быстро</option></select></label><button class="btn" id="ttsTest">▶ Проверить</button><span class="note" id="ttsNote" hidden>В системе нет китайского голоса. В Windows: Параметры → Время и язык → Язык и регион → добавить китайский язык и пакет речи.</span></div>
 <section id="home"><div class="topics" id="topics"></div></section>
 <div id="topic" hidden>
 <div class="tabs" role="tablist">
@@ -159,7 +161,7 @@ const ZERO={n:0,h:"零",p:"líng",t:2,alt:["零","0","〇","灵","玲","林","�
 const NUM=[ZERO,...N];
 let cur=null;
 let seqTok=0;
-function tts(n,done){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(NUM[n].h);u.lang="zh-CN";u.rate=.8;if(done)u.onend=done;speechSynthesis.speak(u)}catch(e){done&&done()}}
+function tts(n,done){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(NUM[n].h);u.lang="zh-CN";u.rate=ttsRate;if(ttsVoice){u.voice=ttsVoice;u.lang=ttsVoice.lang}if(done)u.onend=done;speechSynthesis.speak(u)}catch(e){done&&done()}}
 function playSeq(seq){const tok=++seqTok;let i=0;const step=()=>{if(tok!==seqTok||i>=seq.length)return;const k=seq[i++];if(cur)cur.pause();if(!AUDIO[k]){tts(k,step);return}cur=new Audio(AUDIO[k]);cur.onended=step;cur.play().catch(()=>{})};step()}
 function play(n){seqTok++;try{if(cur)cur.pause();if(!AUDIO[n]){tts(n);return}cur=new Audio(AUDIO[n]);cur.play().catch(()=>{})}catch(e){}}
 const rnd=(ex)=>{let x;do{x=N[Math.floor(Math.random()*10)]}while(x===ex);return x};
@@ -368,7 +370,7 @@ add("wk","星期天","xīngqī tiān","Воскресенье (также 星期
 ["星期三。","Xīngqī sān.","Среда."],["你星期三有空吗？","Nǐ xīngqī sān yǒu kòng ma?","Ты свободен в среду?"],["有空。","Yǒu kòng.","Свободен."]].forEach(x=>add("dl",...x));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const shuf=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function say(t){seqTok++;if(cur)cur.pause();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="zh-CN";u.rate=.8;speechSynthesis.speak(u)}catch(e){}}
+function say(t){seqTok++;if(cur)cur.pause();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang="zh-CN";u.rate=ttsRate;if(ttsVoice){u.voice=ttsVoice;u.lang=ttsVoice.lang}speechSynthesis.speak(u)}catch(e){}}
 
 // вкладки
 document.querySelectorAll("#dates .tabs button").forEach(b=>b.onclick=()=>{
@@ -768,4 +770,20 @@ const dFc=()=>`<button data-f="all" aria-pressed="false">Все</button>`+Object
 [["#dTfc",()=>dTf,v=>{dTf=v;nextDT()}],["#dSfc",()=>dSf,v=>{if(!spBusy){dSf=v;nextSp()}}]].forEach(([id,get,set])=>{
  $(id).innerHTML=dFc();document.querySelectorAll(id+" button").forEach(k=>k.setAttribute("aria-pressed",k.dataset.f==="all"));
  $(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;if(id==="#dSfc"&&spBusy)return;document.querySelectorAll(id+" button").forEach(k=>k.setAttribute("aria-pressed",k===b));set(b.dataset.f)}});
+
+// голос и скорость озвучки
+let ttsRate=.65,ttsVoice=null;
+(function(){const sv=$("#ttsVoice"),sr=$("#ttsRate");let savedV="",savedR="";
+ try{savedV=localStorage.getItem("zh-voice")||"";savedR=localStorage.getItem("zh-rate")||""}catch(e){}
+ if(savedR){ttsRate=+savedR;sr.value=savedR}
+ const score=v=>(/natural|online/i.test(v.name)?4:0)+(/xiaoxiao|yunxi|xiaoyi|yunjian|tingting|google/i.test(v.name)?2:0)+(/zh[-_]CN/i.test(v.lang)?1:0);
+ function fill(){let vs=[];try{vs=speechSynthesis.getVoices().filter(v=>/^zh/i.test(v.lang))}catch(e){}
+  $("#ttsNote").hidden=vs.length>0;if(!vs.length)return;
+  vs.sort((a,b)=>score(b)-score(a));
+  sv.innerHTML=vs.map(v=>`<option value="${v.name}">${v.name}</option>`).join("");
+  const pick1=vs.find(v=>v.name===savedV)||vs[0];sv.value=pick1.name;ttsVoice=pick1}
+ fill();try{speechSynthesis.onvoiceschanged=fill}catch(e){}
+ sv.onchange=()=>{ttsVoice=speechSynthesis.getVoices().find(v=>v.name===sv.value)||null;try{localStorage.setItem("zh-voice",sv.value)}catch(e){}};
+ sr.onchange=()=>{ttsRate=+sr.value;try{localStorage.setItem("zh-rate",sr.value)}catch(e){}};
+ $("#ttsTest").onclick=()=>say("你好！现在八点四十五分。")})();
 </script></body></html>

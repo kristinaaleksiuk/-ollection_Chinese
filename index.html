@@ -122,14 +122,14 @@ canvas{width:100%;max-width:640px;height:auto;margin-top:12px}
 <button role="tab" aria-selected="false" data-d="dSpeak">Говорить</button></div>
 <section id="dLearn"><div class="chips" id="dGrp"></div><div class="rule" id="dRule"></div><div id="dList"></div>
 <p class="note">Нажмите на строку, чтобы послушать. Слова озвучивает голос браузера (нужен китайский голос в системе), числа в теме «Числа» озвучены диктором.</p></section>
-<section id="dTest" hidden><div class="panel"><div class="score" id="dSc1"></div><div class="dq" id="dQ"></div>
+<section id="dTest" hidden><div class="panel"><div class="score" id="dSc1"></div><div class="chips" id="dTfc"></div><div class="dq" id="dQ"></div>
 <div class="row"><button class="btn" id="dQPlay">▶ Послушать</button></div><div class="mc" id="dMc"></div><div class="fb" id="dFb1" aria-live="polite"></div>
 <div class="row"><button class="btn" id="dNext1">Дальше →</button></div></div></section>
 <section id="dBuild" hidden><div class="panel"><div class="score" id="dSc2"></div><div class="dq" id="dPrompt"></div>
 <div class="slots" id="dSlots"></div><div class="tiles six" id="dTiles"></div>
 <div class="row"><button class="btn" id="dBack">⌫ Стереть</button><button class="btn pri" id="dCheck">Проверить</button><button class="btn" id="dNext2">Дальше →</button></div>
 <div class="fb" id="dFb2" aria-live="polite"></div></div></section>
-<section id="dSpeak" hidden><div class="panel"><div class="score" id="dSc3"></div><div class="dq" id="dSp"></div><div class="ru" id="dSpHint"></div>
+<section id="dSpeak" hidden><div class="panel"><div class="score" id="dSc3"></div><div class="chips" id="dSfc"></div><div class="dq" id="dSp"></div><div class="ru" id="dSpHint"></div>
 <div class="row"><button class="btn" id="dSpPlay">▶ Образец</button><button class="btn pri" id="dSpRec">🎤 Сказать по-китайски</button><button class="btn" id="dNext3">Дальше →</button></div>
 <div class="fb" id="dFb3" aria-live="polite"></div>
 <p class="note">Здесь проверяются слова. Тоны тренируются в теме «Числа».</p></div></section>
@@ -337,10 +337,11 @@ $("#topics").onclick=e=>{const b=e.target.closest(".topic");if(b&&!b.disabled)sh
 $("#back").onclick=()=>showTopic(null);
 
 // Даты
-const DG={mon:"Месяцы",wk:"Дни недели",wd:"Слова",q:"Вопросы",dt:"Годы и даты",dl:"Диалоги"};
+const DG={wd:"Дни",my:"Месяцы и годы",mon:"Названия месяцев",wk:"Дни недели",q:"Вопросы",dt:"Годы и даты",dl:"Диалоги"};
 const DR={mon:"Месяц = число + 月 (yuè). 10 → 十月, 11 → 十一月, 12 → 十二月.",
 wk:"星期 (xīngqī) = «неделя» + число 1–6. Воскресенье: 天 (tiān) или 日 (rì).",
-wd:"Слова про дни, месяцы и годы: сегодня, завтра, вчера, в этом и следующем году.",
+wd:"今天 — сегодня, 明天 — завтра, 昨天 — вчера, 前天 — позавчера, 后天 — послезавтра. Во всех пяти словах есть 天 (tiān) — «день».",
+my:"Этот / следующий / прошлый месяц: 这个月, 下个月, 上个月. Этот / следующий / прошлый год: 今年, 明年, 去年.",
 q:"几 (jǐ) = «сколько / который» — ключевое слово во всех вопросах о дате.",
 dt:"Порядок: ГОД → МЕСЯЦ → ДЕНЬ. Год читается цифрами по порядку (0 = 〇). День: 号 (разговорное) или 日 (письменное).",
 dl:"Короткие диалоги для практики."};
@@ -354,7 +355,7 @@ for(let w=1;w<=6;w++)add("wk","星期"+NUM[w].h,"xīngqī "+NUM[w].p,WK[w-1]);
 add("wk","星期天","xīngqī tiān","Воскресенье (также 星期日, xīngqī rì)",["星期日"]);
 [["今天","jīntiān","сегодня"],["明天","míngtiān","завтра"],["昨天","zuótiān","вчера"],["前天","qiántiān","позавчера"],["后天","hòutiān","послезавтра"],
 ["这个月","zhège yuè","в этом месяце"],["下个月","xià ge yuè","в следующем месяце"],["上个月","shàng ge yuè","в прошлом месяце"],
-["今年","jīnnián","в этом году"],["明年","míngnián","в следующем году"],["去年","qùnián","в прошлом году"]].forEach(x=>add("wd",...x));
+["今年","jīnnián","в этом году"],["明年","míngnián","в следующем году"],["去年","qùnián","в прошлом году"]].forEach(x=>add(/[月年]/.test(x[0])?"my":"wd",...x));
 [["今天几号？","Jīntiān jǐ hào?","Какое сегодня число?"],["今天星期几？","Jīntiān xīngqī jǐ?","Какой день недели?"],["现在几月？","Xiànzài jǐ yuè?","Какой сейчас месяц?"],
 ["你的生日是什么时候？","Nǐ de shēngrì shì shénme shíhou?","Когда день рождения?"],["你的生日是几月几号？","Nǐ de shēngrì shì jǐ yuè jǐ hào?","Какого числа твой день рождения?"]].forEach(x=>add("q",...x));
 [["二〇二四年","èr líng èr sì nián","2024 год"],["一九九八年","yī jiǔ jiǔ bā nián","1998 год"],["二〇〇五年","èr líng líng wǔ nián","2005 год"],
@@ -376,7 +377,7 @@ document.querySelectorAll("#dates .tabs button").forEach(b=>b.onclick=()=>{
  if(b.dataset.d==="dTest"&&!dTq)nextDT();if(b.dataset.d==="dBuild"&&!bT)nextB();if(b.dataset.d==="dSpeak"&&!spT)nextSp()});
 
 // учить
-let dg="mon";
+let dg="wd";
 $("#dGrp").innerHTML=Object.entries(DG).map(([k,v])=>`<button data-g="${k}" aria-pressed="${k===dg}">${v}</button>`).join("");
 function renderL(){$("#dRule").textContent=DR[dg];
  $("#dList").innerHTML=IT.map((x,i)=>x.g===dg?`<button class="it" data-i="${i}"><span class="hz">${x.h}</span><span class="py">${x.p}</span><span class="ru">${x.ru}</span></button>`:"").join("")}
@@ -386,7 +387,7 @@ renderL();
 
 // тест
 let dTq=null,dTok=0,dTtot=0,dTdone=false;
-function nextDT(){const it=pick(IT),kind=pick(["r2h","h2r","a2r"]),opts=shuf([it,...shuf(IT.filter(x=>x.g===it.g&&x!==it)).slice(0,3)]);
+function nextDT(){const it=pick(dTf==="all"?IT:IT.filter(x=>x.g===dTf)),kind=pick(["r2h","h2r","a2r"]),opts=shuf([it,...shuf(IT.filter(x=>x.g===it.g&&x!==it)).slice(0,3)]);
  dTq={it,kind,opts};dTdone=false;$("#dFb1").innerHTML="";
  $("#dQ").innerHTML=kind==="r2h"?`Как по-китайски: «${it.ru}»?`:kind==="h2r"?`<span class="hz">${it.h}</span>`:"🔊 Что вы услышали?";
  $("#dQPlay").hidden=kind==="r2h";
@@ -436,7 +437,7 @@ const nrm=s=>s.replace(/\d+/g,m=>m.length===4?[...m].map(c=>c==="0"?"〇":NUM[+c
 function lev(a,b){const d=[...Array(a.length+1)].map((_,i)=>[i,...Array(b.length).fill(0)]);for(let j=1;j<=b.length;j++)d[0][j]=j;
  for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
 const similar=(a,t)=>{const x=nrm(a);return[t.h,...t.alt].map(nrm).some(y=>x===y||(y.length>=6&&lev(x,y)<=1))};
-function nextSp(){let n;do{n=pick(IT)}while(n===spT);spT=n;$("#dSp").textContent=n.ru;$("#dSpHint").textContent="Скажите по-китайски";$("#dFb3").innerHTML="";$("#dSc3").textContent=`Верно: ${spOk} из ${spTot}`}
+function nextSp(){let n;do{n=pick(dSf==="all"?IT:IT.filter(x=>x.g===dSf))}while(n===spT);spT=n;$("#dSp").textContent=n.ru;$("#dSpHint").textContent="Скажите по-китайски";$("#dFb3").innerHTML="";$("#dSc3").textContent=`Верно: ${spOk} из ${spTot}`}
 $("#dSpPlay").onclick=()=>say(spT.h);$("#dNext3").onclick=()=>{if(!spBusy)nextSp()};
 $("#dSpRec").onclick=()=>{const btn=$("#dSpRec");
  if(!SR){$("#dFb3").innerHTML=`<span class="bad">Распознавание речи недоступно в этом браузере. Откройте страницу в Chrome или Safari.</span>`;return}
@@ -760,4 +761,11 @@ function mdGen(){const s=pick([["我","Я","хочу","скучаю"],["他","О
  else{tk=["你","想","去","哪儿"];ru="Куда ты хочешь пойти? (想)"}
  const t=mpy(tk);return{h:tk.join("")+(k>=4?"？":"。"),p:t.map(x=>x[1]).join(" "),ru,tk:t,accept:[],alt:[]}}
 makeTopic({box:"t_md",groups:MG,items:MI,gen:mdGen,extra:Object.keys(MPY).map(k=>[k,MPY[k]]),speakNote:"Проверяются слова. Тоны тренируются в теме «Числа»."});
+
+// подтемы для теста и речи в разделе «Даты»
+let dTf="all",dSf="all";
+const dFc=()=>`<button data-f="all" aria-pressed="false">Все</button>`+Object.entries(DG).map(([k,v])=>`<button data-f="${k}" aria-pressed="false">${v}</button>`).join("");
+[["#dTfc",()=>dTf,v=>{dTf=v;nextDT()}],["#dSfc",()=>dSf,v=>{if(!spBusy){dSf=v;nextSp()}}]].forEach(([id,get,set])=>{
+ $(id).innerHTML=dFc();document.querySelectorAll(id+" button").forEach(k=>k.setAttribute("aria-pressed",k.dataset.f==="all"));
+ $(id).onclick=e=>{const b=e.target.closest("button");if(!b)return;if(id==="#dSfc"&&spBusy)return;document.querySelectorAll(id+" button").forEach(k=>k.setAttribute("aria-pressed",k===b));set(b.dataset.f)}});
 </script></body></html>

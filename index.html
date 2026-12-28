@@ -62,6 +62,7 @@ canvas{width:100%;max-width:640px;height:auto;margin-top:12px}
 .bgh{margin:20px 0 6px;font-size:1.05rem}
 .tts{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:-6px 0 16px;font-size:.88rem;color:var(--mute)}.tts select{margin-left:6px;max-width:220px;padding:5px 8px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit}.tts .btn{padding:6px 12px;font-size:.88rem}
 .brand{display:flex;align-items:center;gap:12px;margin-bottom:4px}.brand img{border-radius:12px;flex:none}.brand h1{margin:0}
+.vwrap{position:relative;display:inline-block;max-width:100%;isolation:isolate;line-height:0;border-radius:14px;overflow:hidden;background:#000}.vwrap video{display:block;width:auto;height:auto;max-width:100%;max-height:66vh}.hlayer{position:absolute;inset:0;pointer-events:none;overflow:hidden}.hlayer .hl{position:absolute;background:#e61414;mix-blend-mode:lighten;transform-origin:left center;transform:scaleX(0)}.hl-next{position:absolute;border:3px dashed #19a974;border-radius:8px;pointer-events:none;box-sizing:border-box}
 .take{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;text-align:left;background:var(--bg)}a.btn{text-decoration:none;display:inline-block}
 [hidden]{display:none!important}
 </style></head><body><main>
@@ -799,34 +800,66 @@ let ttsRate=.65,ttsVoice=null;
 (function(){const u=document.getElementById("ico").href;$("#logo").src=u;const a=document.createElement("link");a.rel="apple-touch-icon";a.href=u;document.head.appendChild(a)})();
 
 // ---- Песни: караоке и запись пения ----
-const SONGS=[{id:"friend",t:"我的朋友在哪里",ru:"Где мой друг? Счёт до семи",n:"7 · подруга"},{id:"hello",t:"你好 · Chinese is easy",ru:"Приветствия: 你好, 早上好, 晚上好",n:"хао"},{id:"midu",t:"弥渡山歌",ru:"Горная песня Миду (Midu Mountain Song)",n:"горы"}];
+// u: [x0, x1, y0, y1, начало, конец] — область строки в кадре (доли) и время подсветки (с)
+const SONGS=[
+{id:"friend",t:"我的朋友在哪里",ru:"Где мой друг? Счёт до семи",n:"7 · подруга",u:[[.115,.844,.340,.418,.14,3.82],[.109,.861,.480,.562,4.08,7.2],[.104,.424,.620,.703,7.38,8.07],[.496,.817,.620,.703,8.07,8.76],[.139,.824,.780,.862,8.92,13.0]]},
+{id:"hello",t:"你好 · Chinese is easy",ru:"Приветствия: 你好, 早上好, 晚上好",n:"хао",u:[[.119,.294,.165,.262],[.331,.506,.165,.262],[.542,.861,.165,.262],[.136,.450,.337,.434],[.561,.875,.337,.434],[.119,.294,.523,.620],[.331,.506,.523,.620],[.542,.861,.523,.620],[.153,.464,.696,.793],[.553,.867,.696,.793]].map((a,i)=>[...a,+(.3+i*1.23).toFixed(2),+(.3+i*1.23+1.1).toFixed(2)])},
+{id:"midu",t:"弥渡山歌",ru:"Горная песня Миду (Midu Mountain Song)",n:"горы",u:[[.128,.874,.196,.314],[.067,.931,.379,.498],[.124,.874,.563,.682],[.124,.874,.747,.865]].map((a,i)=>[...a,+(.8+i*3.7).toFixed(2),+(.8+i*3.7+3.5).toFixed(2)])}];
+const hlP=(a,t)=>t<=a[4]?0:t>=a[5]?1:(t-a[4])/(a[5]-a[4]);
+function calcTimes(taps,dur){const n=taps.length,avg=n>1?(taps[n-1]-taps[0])/(n-1):2;
+ return taps.map((s,i)=>[s,i<n-1?Math.max(s+.2,taps[i+1]-.05):Math.min(dur-.1,s+Math.max(1.5,avg))])}
 (function(){
- const so=$("#t_song"),q=s=>so.querySelector(s),r=n=>q(`[data-r="${n}"]`);
+ const PAD=.008,so=$("#t_song"),q=s=>so.querySelector(s),r=n=>q(`[data-r="${n}"]`);
  so.innerHTML=`<div data-r="list"></div>
 <div class="panel" data-r="stage" hidden>
 <div class="dq" data-r="ttl" style="margin-bottom:10px"></div>
-<video data-r="vid" playsinline controls preload="metadata" style="max-width:100%;max-height:66vh;border-radius:14px;background:#000"></video>
+<div class="vwrap" data-r="wrap"><video data-r="vid" playsinline controls preload="metadata"></video><div class="hlayer" data-r="layer"></div><div class="hl-next" data-r="nx" hidden></div></div>
+<div class="row" data-r="syncbar" hidden><span class="note">Нажимайте кнопку (или пробел), когда начинается строка в зелёной рамке.</span><button class="btn pri" data-r="tap">▶ Строка началась</button><button class="btn" data-r="syncx">Отмена</button></div>
 <div class="row"><label class="note">Скорость <select data-r="spd"><option value="0.5">0,5×</option><option value="0.75">0,75×</option><option value="1" selected>1×</option></select></label>
 <label class="note">Образец <select data-r="vol"><option value="1">громко</option><option value="0.4" selected>тихо</option><option value="0">выкл</option></select></label>
 <button class="btn" data-r="loop">🔁 Повтор: выкл</button></div>
+<div class="row"><button class="btn" data-r="hlbtn">✨ Подсветка: вкл</button><button class="btn" data-r="sync">⏱ Настроить подсветку</button><button class="btn" data-r="syncreset">↺ По умолчанию</button></div>
 <div class="row"><button class="btn pri" data-r="rec">● Записать пение</button></div>
 <div class="fb" data-r="msg" aria-live="polite"></div>
 <div data-r="takes"></div></div>
-<p class="note">Текст песни (иероглифы, пиньинь, перевод) уже есть в видео. Для записи лучше надеть наушники и поставить образец на «тихо» или «выкл»: иначе микрофон запишет и песню. Видео взято из TikTok, права принадлежат авторам; используйте для личного обучения.</p>`;
- const vid=r("vid"),takes={};let cur=-1,state="idle",stream=null,mr=null,chunks=[],t0=0,tick=null,cancel=false;
+<p class="note">Текст песни (иероглифы, пиньинь, перевод) уже есть в видео, а подсветка красит строки по мере пения. Для записи лучше надеть наушники и поставить образец на «тихо» или «выкл»: иначе микрофон запишет и песню. Видео взято из TikTok, права принадлежат авторам; используйте для личного обучения.</p>`;
+ const vid=r("vid"),takes={};let cur=-1,state="idle",stream=null,mr=null,chunks=[],t0=0,tick=null,cancel=false,cu=[],hls=[],hlOn=true,raf=0,syncing=false,syncIdx=0,taps=[];
  r("list").innerHTML=SONGS.map((s,i)=>`<button class="it" data-i="${i}"><span class="hz">${s.t}</span><span class="py">${s.n}</span><span class="ru">${s.ru}</span></button>`).join("");
  const msg=(m,bad)=>r("msg").innerHTML=m?`<span class="${bad?"bad":""}">${m}</span>`:"";
  const applyVol=()=>{const v=+r("vol").value;vid.muted=v===0;vid.volume=v||1};
- const applySpd=()=>{vid.playbackRate=+r("spd").value;try{vid.preservesPitch=true}catch(e){}};
+ const applySpd=()=>{vid.playbackRate=syncing?1:+r("spd").value;try{vid.preservesPitch=true}catch(e){}};
  r("spd").onchange=applySpd;r("vol").onchange=applyVol;
  r("loop").onclick=()=>{vid.loop=!vid.loop;r("loop").textContent="🔁 Повтор: "+(vid.loop?"вкл":"выкл")};
  vid.addEventListener("loadedmetadata",applySpd);vid.addEventListener("play",applySpd);
+ // подсветка
+ function paint(){if(!hls.length)return;const t=vid.currentTime;hls.forEach((el,i)=>{const p=syncing?(i<syncIdx?1:0):hlP(cu[i],t);el.style.transform=`scaleX(${p})`})}
+ function loop(){paint();if(!vid.paused&&!vid.ended)raf=requestAnimationFrame(loop)}
+ vid.addEventListener("play",()=>{cancelAnimationFrame(raf);loop()});
+ ["pause","seeked","timeupdate","ended","loadeddata"].forEach(ev=>vid.addEventListener(ev,paint));
+ r("hlbtn").onclick=()=>{hlOn=!hlOn;r("layer").style.display=hlOn?"":"none";r("hlbtn").textContent="✨ Подсветка: "+(hlOn?"вкл":"выкл")};
+ const key=()=>"song-t-"+SONGS[cur].id;
+ function loadTiming(){cu=SONGS[cur].u.map(a=>a.slice());let saved=false;
+  try{const s=JSON.parse(localStorage.getItem(key())||"null");if(s&&s.length===cu.length){s.forEach((x,i)=>{cu[i][4]=x[0];cu[i][5]=x[1]});saved=true}}catch(e){}return saved}
+ function buildLayer(){r("layer").innerHTML=cu.map(a=>{const l=Math.max(0,a[0]-PAD),w=Math.min(1,a[1]+PAD)-l;return `<div class="hl" style="left:${l*100}%;top:${a[2]*100}%;width:${w*100}%;height:${(a[3]-a[2])*100}%"></div>`}).join("");hls=[...r("layer").children];paint()}
+ // настройка тайминга
+ const placeNx=()=>{const a=cu[syncIdx],l=Math.max(0,a[0]-PAD),w=Math.min(1,a[1]+PAD)-l,nx=r("nx");nx.style.cssText=`left:${l*100}%;top:${a[2]*100}%;width:${w*100}%;height:${(a[3]-a[2])*100}%`;nx.hidden=false};
+ function startSync(){if(state!=="idle"||cur<0)return;syncing=true;syncIdx=0;taps=[];applySpd();applyVol();vid.loop=false;vid.currentTime=0;r("syncbar").hidden=false;placeNx();paint();msg("Слушайте песню и нажимайте «Строка началась» в момент, когда звучит начало выделенной строки.");vid.play().catch(()=>{})}
+ function endSync(save){syncing=false;r("syncbar").hidden=true;r("nx").hidden=true;applySpd();
+  if(save&&taps.length===cu.length){const t=calcTimes(taps,vid.duration||99);t.forEach((x,i)=>{cu[i][4]=x[0];cu[i][5]=x[1]});try{localStorage.setItem(key(),JSON.stringify(t))}catch(e){}msg("Тайминг сохранён. Запустите песню и проверьте подсветку.");vid.pause();vid.currentTime=0}
+  else msg(save?"Отмечены не все строки: тайминг не изменён.":"");paint()}
+ function tap(){if(!syncing)return;taps.push(vid.currentTime);syncIdx++;paint();if(syncIdx>=cu.length)endSync(true);else placeNx()}
+ r("sync").onclick=startSync;r("tap").onclick=tap;r("syncx").onclick=()=>{vid.pause();endSync(false)};
+ document.addEventListener("keydown",e=>{if(syncing&&e.code==="Space"){e.preventDefault();tap()}});
+ vid.addEventListener("ended",()=>{if(syncing)endSync(taps.length===cu.length)});
+ r("syncreset").onclick=()=>{if(cur<0||syncing)return;try{localStorage.removeItem(key())}catch(e){}loadTiming();paint();msg("Возвращено примерное время подсветки.")};
  r("list").onclick=e=>{const b=e.target.closest(".it");if(!b||state!=="idle")return;open(+b.dataset.i)};
- function open(i){cur=i;vid.pause();vid.src=document.getElementById("vd-"+SONGS[i].id).textContent.trim();vid.load();vid.loop=false;r("loop").textContent="🔁 Повтор: выкл";
-  r("stage").hidden=false;r("ttl").innerHTML=`<span class="hz" style="font-size:1.6rem">${SONGS[i].t}</span>`;msg("");applyVol();renderTakes();r("stage").scrollIntoView({behavior:"smooth",block:"start"})}
+ function open(i){if(syncing)endSync(false);cur=i;vid.pause();vid.src=document.getElementById("vd-"+SONGS[i].id).textContent.trim();vid.load();vid.loop=false;r("loop").textContent="🔁 Повтор: выкл";
+  const saved=loadTiming();buildLayer();r("stage").hidden=false;r("ttl").innerHTML=`<span class="hz" style="font-size:1.6rem">${SONGS[i].t}</span>`;
+  msg(saved?"":"Подсветка идёт по примерному времени. Чтобы она точно совпала с пением, нажмите «⏱ Настроить подсветку».");applyVol();renderTakes();r("stage").scrollIntoView({behavior:"smooth",block:"start"})}
  const sleep=ms=>new Promise(res=>setTimeout(res,ms));
  const setBtn=()=>{const b=r("rec");b.classList.toggle("rec",state!=="idle");b.textContent=state==="idle"?"● Записать пение":state==="count"?"✕ Отмена":"■ Остановить запись"};
  async function startRec(){
+  if(syncing)endSync(false);
   if(!navigator.mediaDevices||!window.MediaRecorder)return msg("В этом браузере запись звука не поддерживается. Откройте приложение в Chrome или Edge.",1);
   try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}})}catch(e){return msg("Нет доступа к микрофону. Разрешите его в браузере или откройте страницу в отдельной вкладке.",1)}
   state="count";cancel=false;setBtn();vid.pause();vid.currentTime=0;vid.loop=false;applyVol();
@@ -853,7 +886,6 @@ const SONGS=[{id:"friend",t:"我的朋友在哪里",ru:"Где мой друг? 
   else if(b.dataset.a==="cmp"){const au=r("takes").querySelectorAll("audio")[i],pm=vid.muted,pv=vid.volume;vid.muted=false;vid.volume=.8;vid.currentTime=0;au.currentTime=0;
    const back=()=>{vid.muted=pm;vid.volume=pv;au.pause();vid.removeEventListener("pause",back);vid.removeEventListener("ended",back)};
    vid.addEventListener("pause",back);vid.addEventListener("ended",back);Promise.all([au.play(),vid.play()]).catch(()=>{})}};
- // выход из темы
- $("#back").addEventListener("click",()=>{if(state!=="idle"){cancel=true;if(state==="rec"&&mr&&mr.state!=="inactive")mr.stop()}vid.pause()});
+ $("#back").addEventListener("click",()=>{if(syncing)endSync(false);if(state!=="idle"){cancel=true;if(state==="rec"&&mr&&mr.state!=="inactive")mr.stop()}vid.pause()});
 })();
 </script></body></html>
